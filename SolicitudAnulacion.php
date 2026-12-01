@@ -347,11 +347,9 @@ foreach ($sedesAProcesar as $sInfo) {
     }
 }
 
-// Índice robusto independiente de la sede exacta para garantizar el cruce de pedidos y facturas
 $anuladosDevueltosIndex = [];
 foreach ($docsAnuladosDevueltos as $dad) {
     $nroDocLimpio = trim($dad['NUMERO']);
-    // Guardamos clave por sede específica y clave global por número de documento para evitar que falle el cruce
     $anuladosDevueltosIndex[$dad['NIT_SEDE'] . '_' . $nroDocLimpio] = $dad['TIPO_MOV'];
     $anuladosDevueltosIndex[$nroDocLimpio] = $dad['TIPO_MOV']; 
 }
@@ -509,11 +507,6 @@ foreach ($docsAnuladosDevueltos as $dad) {
                             $anuladoPOS = VerificarAnulacion($r['NroFactAnular'], $r['Nit_Empresa']);
                             $txtSede = ($r['Nit_Empresa'] == NIT_DRINKS) ? 'DRINKS' : 'CENTRAL';
                             
-                            $aprobadoGerenciaObejto = ($r['GerenteCheck'] == '1' || $anuladoPOS == 1);
-                            
-                            $badgeEstado = $aprobadoGerenciaObejto ? 'bg-success' : 'bg-warning text-dark';
-                            $textoEstado = $aprobadoGerenciaObejto ? 'ANULADO' : 'ACTIVO';
-                            
                             $tipoBadgeColor = ($r['Tipo'] === 'P') ? 'bg-info text-dark' : 'bg-primary';
                             $tipoTexto      = ($r['Tipo'] === 'P') ? 'PEDIDO' : 'FACTURA';
 
@@ -521,12 +514,15 @@ foreach ($docsAnuladosDevueltos as $dad) {
                             $estaLimpio = ($r['JefeBodCheck'] !== '1' && $r['GerenteCheck'] !== '1' && $anuladoPOS == 0);
                             $puedeBorrarPropio = ($esCreador && $estaLimpio);
 
-                            // Cruce robusto por sede y también respaldo por número exacto de documento
                             $nroDocActual = trim($r['NroFactAnular']);
                             $claveBusquedaSede = $r['Nit_Empresa'] . '_' . $nroDocActual;
                             
                             $tipoAnulacionAbajo = $anuladosDevueltosIndex[$claveBusquedaSede] ?? ($anuladosDevueltosIndex[$nroDocActual] ?? null);
                             $rowHighlightClass = $tipoAnulacionAbajo ? 'table-warning' : '';
+
+                            $badgeInferiorColor = 'bg-danger';
+                            if ($tipoAnulacionAbajo === 'FACTURA DEVUELTA') $badgeInferiorColor = 'bg-warning text-dark';
+                            if ($tipoAnulacionAbajo === 'PEDIDO ANULADO') $badgeInferiorColor = 'bg-dark';
                         ?>
                         <tr class="<?= $rowHighlightClass ?>">
                             <td><?= date('H:i', strtotime($r['FH_CajeroCheck'])) ?></td>
@@ -540,11 +536,7 @@ foreach ($docsAnuladosDevueltos as $dad) {
                                 <span class="doc-link" onclick="abrirVentanaFlotante('<?= $r['NroFactAnular'] ?>', '<?= $r['Nit_Empresa'] ?>', '<?= $r['Tipo'] ?>', 'DOCUMENTO A ANULAR')">
                                     <?= $r['NroFactAnular'] ?>
                                 </span>
-                                <?php if ($tipoAnulacionAbajo): 
-                                    $badgeInferiorColor = 'bg-danger';
-                                    if ($tipoAnulacionAbajo === 'FACTURA DEVUELTA') $badgeInferiorColor = 'bg-warning text-dark';
-                                    if ($tipoAnulacionAbajo === 'PEDIDO ANULADO') $badgeInferiorColor = 'bg-dark';
-                                ?>
+                                <?php if ($tipoAnulacionAbajo): ?>
                                     <span class="badge <?= $badgeInferiorColor ?> d-block mt-1" style="font-size: 0.55rem;" title="Encontrado en registros del POS"><?= $tipoAnulacionAbajo ?></span>
                                 <?php endif; ?>
                             </td>
@@ -573,7 +565,13 @@ foreach ($docsAnuladosDevueltos as $dad) {
                                 <?php endif; ?>
                             </td>
 
-                            <td><span class="badge <?= $badgeEstado ?> rounded-pill"><?= $textoEstado ?></span></td>
+                            <td>
+                                <?php if ($tipoAnulacionAbajo): ?>
+                                    <span class="badge <?= $badgeInferiorColor ?>" style="font-size: 0.6rem;" title="Encontrado en registros del POS"><?= $tipoAnulacionAbajo ?></span>
+                                <?php else: ?>
+                                    <span class="text-muted">-</span>
+                                <?php endif; ?>
+                            </td>
                             
                             <td>
                                 <?php if($puedeBorrarGlobal || $puedeBorrarPropio): ?>
