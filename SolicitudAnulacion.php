@@ -378,6 +378,29 @@ foreach ($docsAnuladosDevueltos as $dad) {
         .reemplazo-link { color: #198754; text-decoration: underline; cursor: pointer; font-weight: bold; }
         .reemplazo-link:hover { color: #146c43; }
 
+        /* Toast de copiado al portapapeles */
+        #copyToast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 2000;
+            background: #198754;
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            pointer-events: none;
+        }
+        #copyToast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
         /* Estilos para Ventanas Flotantes Arrastrables */
         .floating-window {
             position: fixed;
@@ -533,8 +556,8 @@ foreach ($docsAnuladosDevueltos as $dad) {
                             </td>
                             <td><span class="badge <?= $tipoBadgeColor ?>"><?= $tipoTexto ?></span></td>
                             <td>
-                                <span class="doc-link" onclick="abrirVentanaFlotante('<?= $r['NroFactAnular'] ?>', '<?= $r['Nit_Empresa'] ?>', '<?= $r['Tipo'] ?>', 'DOCUMENTO A ANULAR')">
-                                    <?= $r['NroFactAnular'] ?>
+                                <span class="doc-link" title="Clic para copiar y ver detalle" onclick="copiarYabrir('<?= htmlspecialchars($r['NroFactAnular'], ENT_QUOTES) ?>', '<?= $r['Nit_Empresa'] ?>', '<?= $r['Tipo'] ?>', 'DOCUMENTO A ANULAR')">
+                                    <?= htmlspecialchars($r['NroFactAnular']) ?>
                                 </span>
                                 <?php if ($tipoAnulacionAbajo): ?>
                                     <span class="badge <?= $badgeInferiorColor ?> d-block mt-1" style="font-size: 0.55rem;" title="Encontrado en registros del POS"><?= $tipoAnulacionAbajo ?></span>
@@ -543,8 +566,8 @@ foreach ($docsAnuladosDevueltos as $dad) {
                             <td class="fw-bold">$<?= number_format($r['ValorFactAnular'], 0)?></td>
                             <td>
                                 <?php if (!empty($r['NroFactReemplaza']) && $r['NroFactReemplaza'] !== 'N/A'): ?>
-                                    <span class="reemplazo-link" onclick="abrirVentanaFlotante('<?= $r['NroFactReemplaza'] ?>', '<?= $r['Nit_Empresa'] ?>', '<?= $r['Tipo'] ?>', 'DOCUMENTO DE REEMPLAZO')">
-                                        <?= $r['NroFactReemplaza'] ?>
+                                    <span class="reemplazo-link" onclick="abrirVentanaFlotante('<?= htmlspecialchars($r['NroFactReemplaza'], ENT_QUOTES) ?>', '<?= $r['Nit_Empresa'] ?>', '<?= $r['Tipo'] ?>', 'DOCUMENTO DE REEMPLAZO')">
+                                        <?= htmlspecialchars($r['NroFactReemplaza']) ?>
                                     </span>
                                 <?php else: ?>
                                     <span class="text-muted">N/A</span>
@@ -619,8 +642,8 @@ foreach ($docsAnuladosDevueltos as $dad) {
                                 <td><span class="badge bg-secondary"><?= $dad['NOMBRE_SEDE'] ?></span></td>
                                 <td><span class="badge <?= $badgeMovColor ?>"><?= $dad['TIPO_MOV'] ?></span></td>
                                 <td>
-                                    <span class="doc-link" onclick="abrirVentanaFlotante('<?= $dad['NUMERO'] ?>', '<?= $dad['NIT_SEDE'] ?>', '<?= $dad['TIPO_CODE'] ?>', '<?= $dad['TIPO_MOV'] ?>')">
-                                        <?= $dad['NUMERO'] ?>
+                                    <span class="doc-link" onclick="abrirVentanaFlotante('<?= htmlspecialchars($dad['NUMERO'], ENT_QUOTES) ?>', '<?= $dad['NIT_SEDE'] ?>', '<?= $dad['TIPO_CODE'] ?>', '<?= $dad['TIPO_MOV'] ?>')">
+                                        <?= htmlspecialchars($dad['NUMERO']) ?>
                                     </span>
                                 </td>
                                 <td class="text-start"><?= htmlspecialchars($dad['CLIENTE'] ?: 'CLIENTE MOSTRADOR') ?></td>
@@ -641,6 +664,9 @@ foreach ($docsAnuladosDevueltos as $dad) {
     </div>
 
 </div>
+
+<!-- Notificación de copiado -->
+<div id="copyToast">📋 Copiado al portapapeles</div>
 
 <!-- Contenedor Dinámico para Ventanas Flotantes Múltiples -->
 <div id="contenedorVentanasFlotantes"></div>
@@ -685,6 +711,51 @@ foreach ($docsAnuladosDevueltos as $dad) {
 
     iniciarContador();
 
+    function mostrarToast(texto) {
+        const toast = document.getElementById('copyToast');
+        toast.textContent = texto;
+        toast.classList.add('show');
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => {
+            toast.classList.remove('show');
+        }, 1800);
+    }
+
+    function copiarTextoPortapapeles(texto) {
+        const valor = String(texto || '').trim();
+        if (!valor) return;
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(valor)
+                .then(() => mostrarToast(`📋 Copiado: ${valor}`))
+                .catch(() => copiarFallback(valor));
+        } else {
+            copiarFallback(valor);
+        }
+    }
+
+    function copiarFallback(valor) {
+        const inputTemp = document.createElement('input');
+        inputTemp.value = valor;
+        inputTemp.style.position = 'fixed';
+        inputTemp.style.opacity = '0';
+        document.body.appendChild(inputTemp);
+        inputTemp.focus();
+        inputTemp.select();
+        try {
+            document.execCommand('copy');
+            mostrarToast(`📋 Copiado: ${valor}`);
+        } catch (err) {
+            mostrarToast(`⚠️ No se pudo copiar: ${valor}`);
+        }
+        document.body.removeChild(inputTemp);
+    }
+
+    function copiarYabrir(nroDoc, nitSede, tipoDoc, rolDoc) {
+        copiarTextoPortapapeles(nroDoc);
+        abrirVentanaFlotante(nroDoc, nitSede, tipoDoc, rolDoc);
+    }
+
     document.getElementById('formAnulacion').addEventListener('submit', function(e) {
         const sel = document.getElementById('selAnular');
         const opt = sel.options[sel.selectedIndex];
@@ -723,9 +794,10 @@ foreach ($docsAnuladosDevueltos as $dad) {
         const winHtml = `
             <div id="${windowId}" class="floating-window shadow" style="display: block; top: ${offsetY}px; left: ${offsetX}px;">
                 <div class="floating-header" onmousedown="iniciarArrastre(event, '${windowId}')">
-                    <div>
-                        <span class="badge ${badgeRolClass} me-2" style="font-size: 0.65rem;">${rolDoc}</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge ${badgeRolClass}" style="font-size: 0.65rem;">${rolDoc}</span>
                         <span class="fw-bold">Doc: <span class="text-info">${nroDoc}</span></span>
+                        <button type="button" class="btn btn-outline-light btn-sm py-0 px-2" style="font-size: 0.7rem;" onclick="copiarTextoPortapapeles('${nroDoc}')" title="Copiar número de documento">📋 Copiar</button>
                     </div>
                     <button type="button" class="btn-close btn-close-white btn-sm" onclick="document.getElementById('${windowId}').remove()"></button>
                 </div>
