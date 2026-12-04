@@ -511,7 +511,7 @@ foreach ($docsAnuladosDevueltos as $dad) {
                 <thead class="table-dark">
                     <tr>
                         <th>HORA</th><th>SEDE</th><th>CAJERO</th><th>TIPO</th><th>DOC. ANULAR</th><th>VALOR</th><th>REEMPLAZO</th>
-                        <th style="width: 20%;">MOTIVO</th><th>BODEGA</th><th>GERENCIA</th><th>ESTADO POS</th>
+                        <th style="width: 22%;">MOTIVO</th><th>BODEGA</th><th>GERENCIA</th>
                         <th>ACCIONES</th>
                     </tr>
                 </thead>
@@ -585,14 +585,6 @@ foreach ($docsAnuladosDevueltos as $dad) {
                                     <?php if($anuladoPOS == 0): ?><span class="badge-wait">PENDIENTE POS</span><?php endif; ?>
                                 <?php else: ?>
                                     <input class="form-check-input" type="checkbox" disabled>
-                                <?php endif; ?>
-                            </td>
-
-                            <td>
-                                <?php if ($tipoAnulacionAbajo): ?>
-                                    <span class="badge <?= $badgeInferiorColor ?>" style="font-size: 0.6rem;" title="Encontrado en registros del POS"><?= $tipoAnulacionAbajo ?></span>
-                                <?php else: ?>
-                                    <span class="text-muted">-</span>
                                 <?php endif; ?>
                             </td>
                             
